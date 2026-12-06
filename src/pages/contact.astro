@@ -3,6 +3,8 @@ import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
 import SectionHeading from '@/components/ui/SectionHeading.astro';
 import { siteConfig } from '@/data/site';
+import FormStatus from '@/components/forms/FormStatus.astro';
+import SpamGuard from '@/components/forms/SpamGuard.astro';
 
 const description =
   'Contact Elko Baptist Church in Elko, GA (Houston County). Email us at elkobaptistchurch@gmail.com, or visit us at 112 Oak Street, Elko, GA 31025. We\'d love to hear from you.';
@@ -59,16 +61,14 @@ const description =
               We typically respond within 1&ndash;2 business days.
             </p>
 
-            <!--
-              Real form submission requires Cloudflare Pages Functions or Formspree — see README.
-              Static fallback: action="mailto:elkobaptistchurch@gmail.com"
-            -->
+            <!-- Handled by the ebc-forms Worker (workers/forms/) via functions/api/[[path]].js -->
             <form
               method="POST"
               action="/api/contact"
-              novalidate
+              data-ebc-form
               class="flex flex-col gap-5"
             >
+              <FormStatus form="contact" />
               <!-- Name -->
               <div class="flex flex-col gap-1.5">
                 <label for="contact-name" class="font-body font-medium text-stone-800 text-sm">
@@ -138,6 +138,8 @@ const description =
                          placeholder:text-stone-400 transition-colors resize-y min-h-[120px]"
                 ></textarea>
               </div>
+
+              <SpamGuard form="contact" />
 
               <!-- Submit -->
               <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 pt-1">

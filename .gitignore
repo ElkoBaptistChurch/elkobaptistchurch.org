@@ -26,3 +26,6 @@ pnpm-debug.log*
 .vscode/extensions.json
 .idea/
 .claude/CHANGELOG.md
+
+# Cloudflare Worker local secrets
+.dev.vars

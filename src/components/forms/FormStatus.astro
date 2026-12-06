@@ -1,0 +1,22 @@
+---
+/**
+ * FormStatus — live region where forms.ts reports "sent" / error messages.
+ * Place it as a direct child of the <form>, before the fields: on success the
+ * script hides the other children and leaves only this message showing.
+ */
+interface Props {
+  form: 'contact' | 'prayer';
+}
+const { form } = Astro.props;
+---
+<div
+  id={`${form}-form-status`}
+  data-form-status
+  role="status"
+  aria-live="polite"
+  tabindex="-1"
+  hidden
+  class="rounded-md border px-5 py-4 text-base leading-relaxed focus-visible:outline-2 focus-visible:outline-burgundy-700
+         data-[state=error]:bg-burgundy-50 data-[state=error]:border-burgundy-700 data-[state=error]:text-burgundy-950
+         data-[state=sent]:bg-parchment data-[state=sent]:border-wheat-700 data-[state=sent]:text-stone-900"
+></div>

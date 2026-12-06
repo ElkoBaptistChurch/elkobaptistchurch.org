@@ -3,12 +3,13 @@ import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
 import SectionHeading from '@/components/ui/SectionHeading.astro';
 import { siteConfig } from '@/data/site';
+import FormStatus from '@/components/forms/FormStatus.astro';
+import SpamGuard from '@/components/forms/SpamGuard.astro';
 ---
 
 <!--
   Prayer requests page — noIndex=true (private, pastoral content)
-  Form submission requires Cloudflare Pages Functions or Formspree — see README.
-  Static fallback: action="mailto:elkobaptistchurch@gmail.com"
+  Form is handled by the ebc-forms Worker (workers/forms/) via functions/api/[[path]].js.
 -->
 <BaseLayout
   title="Prayer Requests"
@@ -96,16 +97,13 @@ import { siteConfig } from '@/data/site';
             You may remain completely anonymous if you prefer. What matters is that we pray.
           </p>
 
-          <!--
-            Real form submission requires Cloudflare Pages Functions or Formspree — see README.
-            Static fallback: action="mailto:elkobaptistchurch@gmail.com"
-          -->
           <form
             method="POST"
             action="/api/prayer"
-            novalidate
+            data-ebc-form
             class="flex flex-col gap-6"
           >
+            <FormStatus form="prayer" />
 
             <!-- Name (optional) -->
             <div class="flex flex-col gap-1.5">
@@ -179,6 +177,8 @@ import { siteConfig } from '@/data/site';
                 </label>
               </div>
             </fieldset>
+
+            <SpamGuard form="prayer" />
 
             <!-- Submit -->
             <div class="flex flex-col gap-4 pt-1">

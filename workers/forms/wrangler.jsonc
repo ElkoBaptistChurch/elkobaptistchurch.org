@@ -1,0 +1,35 @@
+// Cloudflare Worker that handles the contact and prayer request forms.
+// Deployed by .github/workflows/deploy.yml (wrangler deploy, this directory).
+// See DEPLOYMENT.md → "Contact & prayer forms" for the one-time dashboard setup.
+{
+  "name": "ebc-forms",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+
+  // No public URL: the Pages site reaches this Worker only through its
+  // FORMS service binding (functions/api/[[path]].js).
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "observability": { "enabled": true },
+
+  // Email Routing send binding. It can only deliver to this verified
+  // destination address (Email → Email Routing → Destination addresses).
+  "send_email": [
+    { "name": "EMAIL", "destination_address": "elkobaptistchurch@gmail.com" }
+  ],
+
+  // At most 5 submissions per IP per minute.
+  "ratelimits": [
+    { "name": "FORM_LIMITER", "namespace_id": "3101", "simple": { "limit": 5, "period": 60 } }
+  ],
+
+  "vars": {
+    "MAIL_FROM": "website@elkobaptistchurch.org",
+    "MAIL_TO": "elkobaptistchurch@gmail.com"
+  }
+
+  // Secret (set once with `npx wrangler secret put TURNSTILE_SECRET_KEY`
+  // from this directory, or in the dashboard):
+  //   TURNSTILE_SECRET_KEY
+}

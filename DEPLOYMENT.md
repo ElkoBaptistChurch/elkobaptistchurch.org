@@ -212,6 +212,43 @@ Use `301` for permanent redirects (when you are sure the old URL will never be u
 
 ---
 
+## Contact & Prayer Forms
+
+The forms are handled by a small Worker, `ebc-forms` (source in `workers/forms/`), that sends mail through Cloudflare Email Routing. The GitHub deploy workflow deploys it automatically before the Pages site. These one-time steps are done in the Cloudflare dashboard.
+
+### Step 1 — Verify the church inbox as an Email Routing destination
+
+1. Go to **elkobaptistchurch.org → Email → Email Routing → Destination addresses**.
+2. If `elkobaptistchurch@gmail.com` isn't listed as **Verified**, add it and click the link in the verification email Cloudflare sends to that inbox.
+
+The Worker can only send to verified destination addresses. The sending address, `website@elkobaptistchurch.org`, doesn't need to exist as a mailbox.
+
+### Step 2 — Create the Turnstile widget
+
+1. Go to **Turnstile** (account level, left sidebar) → **Add widget**.
+2. Name it `Elko Baptist forms`. Add hostnames `elkobaptistchurch.org` and `elkobaptistchurchorg.pages.dev` (subdomains such as `www.`, `demo.` and preview builds are covered).
+3. Widget mode: **Managed**. Leave pre-clearance off.
+4. Copy the **Site key** into `src/data/site.ts` → `forms.turnstileSiteKey` (it's public and safe to commit).
+5. Keep the **Secret key** for Step 3. Don't commit it.
+
+### Step 3 — Let GitHub deploy the Worker, then add its secret
+
+1. Edit the API token stored in the GitHub secret `CLOUDFLARE_API_TOKEN` (**My Profile → API Tokens**) and make sure it includes **Account → Workers Scripts → Edit** in addition to Cloudflare Pages. If the token is missing a permission, the "Deploy forms Worker" step fails and names it.
+2. Push to `main`. The workflow creates the `ebc-forms` Worker.
+3. Go to **Workers & Pages → ebc-forms → Settings → Variables and Secrets → Add**: type **Secret**, name `TURNSTILE_SECRET_KEY`, value from Step 2. (Or run `npx wrangler secret put TURNSTILE_SECRET_KEY` in `workers/forms/`.)
+
+### Step 4 — Bind the Worker to the Pages site
+
+1. Go to **Workers & Pages → elkobaptistchurchorg → Settings → Bindings → Add → Service binding**.
+2. Variable name `FORMS`, service `ebc-forms`. Add it for **Production**, and for **Preview** too if you want forms to work on PR previews (preview submissions email the same inbox).
+3. Redeploy (re-run the latest deploy workflow, or push any change). Bindings apply only to new deployments.
+
+### Step 5 — Test
+
+Submit both forms on the live site. Each should arrive in the church Gmail within a minute. Mark the first one **Not spam** if Gmail files it there. Delivery logs are under **Workers & Pages → ebc-forms → Logs**.
+
+---
+
 ## Troubleshooting Common Issues
 
 ### Build fails with a Node.js version error
@@ -242,7 +279,11 @@ Use `301` for permanent redirects (when you are sure the old URL will never be u
 
 **Symptom:** Clicking the form submit button does nothing, or the page reloads without sending an email.
 
-**Fix:** The site is static and requires a form handler to be configured. See the **Forms** section in `README.md` for step-by-step instructions. The three options are Cloudflare Pages Functions, Formspree, and Netlify Forms.
+**Fix:** Check, in order:
+1. **"Our form is temporarily unavailable"**: the Pages project has no `FORMS` service binding, or the change wasn't redeployed after adding it. See **Contact & Prayer Forms → Step 4**.
+2. **"We couldn't confirm you're not a robot"** every time: the Turnstile site key in `src/data/site.ts` and the `TURNSTILE_SECRET_KEY` on the `ebc-forms` Worker don't belong to the same widget, or the site's hostname isn't listed on the widget.
+3. **"Something went wrong sending your message"**: open **Workers & Pages → ebc-forms → Logs** and look for `send-failed`. The usual cause is that the destination Gmail address hasn't been verified in Email Routing.
+4. **The page says "sent" but nothing arrives**: check Gmail's Spam folder and mark the message "Not spam". In the Worker logs, `spam-dropped` means a honeypot or the time trap caught it.
 
 ---
 

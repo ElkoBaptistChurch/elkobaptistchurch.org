@@ -1,0 +1,64 @@
+---
+/**
+ * SpamGuard — spam protection for a form posted to the ebc-forms Worker.
+ * Put it inside the <form>, just before the submit button. The <form> itself
+ * needs `data-ebc-form` and a <FormStatus> child.
+ *
+ * Renders:
+ *  - honeypot fields, off-screen and hidden from assistive tech; bots fill them
+ *  - a load-time stamp (_ts); submissions faster than a person can type are dropped
+ *  - the Cloudflare Turnstile widget, whose token the Worker verifies
+ *
+ * The Worker checks all three: workers/forms/src/index.js.
+ */
+import { siteConfig } from '@/data/site';
+
+interface Props {
+  /** Must match the Worker route (/api/<form>) and the Turnstile action. */
+  form: 'contact' | 'prayer';
+}
+const { form } = Astro.props;
+---
+<div class="ebc-hp" aria-hidden="true">
+  <label for={`${form}-website`}>Website (leave blank)</label>
+  <input type="text" id={`${form}-website`} name="website" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
+  <label for={`${form}-homepage-url`}>Homepage URL (leave blank)</label>
+  <input type="text" id={`${form}-homepage-url`} name="homepage_url" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
+  <label for={`${form}-fax-only`}>
+    <input type="checkbox" id={`${form}-fax-only`} name="contact_by_fax_only" value="1" tabindex="-1" />
+    Contact me by fax only
+  </label>
+</div>
+<input type="hidden" name="_ts" value="" data-form-ts />
+
+<div
+  class="cf-turnstile"
+  data-sitekey={siteConfig.forms.turnstileSiteKey}
+  data-action={form}
+  data-theme="light"
+  data-size="flexible"
+  data-language="en"
+></div>
+<noscript>
+  <p class="text-stone-700 text-sm leading-relaxed">
+    This form needs JavaScript turned on so we can keep spam out. You can also email us at
+    <a href={`mailto:${siteConfig.contact.email}`} class="text-burgundy-800 underline">{siteConfig.contact.email}</a>.
+  </p>
+</noscript>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  import '@/scripts/forms';
+</script>
+
+<style>
+  /* Off-screen rather than display:none: some bots skip display:none fields. */
+  .ebc-hp {
+    position: absolute !important;
+    left: -10000px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+</style>

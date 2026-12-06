@@ -240,55 +240,26 @@ Add these to `public/images/` when they are available:
 
 ## Forms
 
-This is a **static site** — there is no server running that can process form submissions by default. You must connect the contact and prayer request forms to a form-handling service.
+The contact form (`/contact/`) and prayer request form (`/prayer-requests/`) email each submission to elkobaptistchurch@gmail.com using Cloudflare only. No third-party form service is involved.
 
-### Option A: Cloudflare Pages Functions (Recommended)
-
-If you are already hosting on Cloudflare Pages, this is the best option. Create a file at `functions/api/contact.js` in the project root. Cloudflare will automatically run it as a serverless function when the form submits to `/api/contact`.
-
-Example using the [Resend](https://resend.com) email API:
-
-```js
-// functions/api/contact.js
-export async function onRequestPost(context) {
-  const data = await context.request.formData();
-  const name = data.get('name');
-  const email = data.get('email');
-  const message = data.get('message');
-
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${context.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'website@elkobaptistchurch.org',
-      to: 'info@elkobaptistchurch.org',
-      subject: `Contact form: ${name}`,
-      text: `From: ${name} <${email}>\n\n${message}`,
-    }),
-  });
-
-  return Response.redirect('/contact/?sent=true', 303);
-}
+```
+browser ──POST /api/contact──▶ functions/api/[[path]].js  (Pages Function)
+                                   │ FORMS service binding
+                                   ▼
+                              workers/forms/  ("ebc-forms" Worker)
+                                   │ spam checks → Turnstile → validate
+                                   ▼
+                              Email Routing send_email ──▶ church Gmail
 ```
 
-Set `RESEND_API_KEY` as an environment variable in the Cloudflare Pages dashboard (Settings > Environment variables). See `DEPLOYMENT.md` for details.
+- **`workers/forms/`** is a standalone Worker: Pages Functions can't use the `send_email` binding. It has no public URL; only the Pages site can reach it.
+- **Spam protection** (in order): same-origin check, 5 submissions per IP per minute, three hidden honeypot fields, a "filled in faster than a person can type" time trap, and Cloudflare Turnstile. Honeypot and time-trap hits get a fake "sent" reply so bots learn nothing.
+- **Front end:** `src/components/forms/SpamGuard.astro` (honeypots + Turnstile widget), `src/components/forms/FormStatus.astro` (thank-you or error message), and `src/scripts/forms.ts` (submits with `fetch` so visitors never lose what they typed).
+- **Replies:** contact form emails set `Reply-To` to the visitor, so hitting Reply in Gmail answers them directly.
 
-### Option B: Formspree (Simplest)
+One-time Cloudflare setup is in **DEPLOYMENT.md → Contact & Prayer Forms**.
 
-Sign up at [formspree.io](https://formspree.io), create a form, and add the Formspree URL as the `action` attribute on the form elements in `src/pages/contact.astro` and `src/pages/prayer-requests.astro`:
-
-```html
-<form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
-```
-
-Free tier allows 50 submissions per month. No code changes beyond updating the `action` attribute.
-
-### Option C: Netlify Forms
-
-If you switch hosting from Cloudflare Pages to [Netlify](https://netlify.com), add `netlify` and `data-netlify="true"` attributes to each form element. Netlify will handle submission capture automatically.
+**Testing the Worker locally:** in `workers/forms/`, copy `.dev.vars.example` to `.dev.vars` and run `npx wrangler dev`. Wrangler simulates `send_email` locally rather than delivering real mail.
 
 ---
 
@@ -357,7 +328,7 @@ Complete all items before making the site live.
 | [ ] | Verify and update church email address in `src/data/site.ts` |
 | [ ] | Add real photos to `public/images/` (see Images section above) |
 | [ ] | Replace `og-default.jpg` with a real 1200×630px church photo |
-| [ ] | Configure a form handler for the contact and prayer request forms (see Forms section) |
+| [ ] | Finish the one-time Cloudflare setup for the forms (DEPLOYMENT.md → Contact & Prayer Forms) |
 | [ ] | Test both forms end-to-end to confirm submissions are received |
 | [ ] | Verify all navigation links work correctly |
 | [ ] | Test the site on a mobile phone |

@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npx wrangler dev`. These are Cloudflare's public
+# Turnstile TEST keys: the secret below accepts any token from the test site key.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

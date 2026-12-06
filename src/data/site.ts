@@ -57,6 +57,15 @@ export const siteConfig = {
     image: null,
   },
 
+  forms: {
+    // Cloudflare Turnstile site key (public, safe to commit). The production
+    // key doesn't work on localhost: for local dev set
+    // PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA (Cloudflare's test
+    // key) in .env.
+    turnstileSiteKey:
+      import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGi5qtA4jlz7B0xg',
+  },
+
   seo: {
     localKeywords: [
       'Elko GA church',
